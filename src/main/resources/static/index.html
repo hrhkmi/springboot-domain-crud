@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Domain Management</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #dfe4ea;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --active-bg: #dcfce7;
+      --active-fg: #166534;
+      --pending-bg: #fef9c3;
+      --pending-fg: #854d0e;
+      --expired-bg: #fee2e2;
+      --expired-fg: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 1.25rem 1.5rem;
+    }
+    header .inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    header h1 { margin: 0; font-size: 1.45rem; font-weight: 700; }
+    header p { margin: 0.15rem 0 0; font-size: 0.85rem; color: #cbd5e1; }
+    header a {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 0.85rem;
+      border: 1px solid #334155;
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+    }
+    header a:hover { background: #1e293b; }
+
+    main {
+      max-width: 1040px;
+      margin: 1.5rem auto;
+      padding: 0 1rem 2rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.9rem;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.95rem 1.15rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      border-top: 3px solid #cbd5e1;
+    }
+    .stat-card.total { border-top-color: var(--primary); }
+    .stat-card.active { border-top-color: #16a34a; }
+    .stat-card.pending { border-top-color: #ca8a04; }
+    .stat-card.expired { border-top-color: var(--danger); }
+    .stat-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .stat-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-top: 0.15rem;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 1rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    form .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.85rem;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+      color: #374151;
+    }
+    input, select {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    input::placeholder { color: #94a3b8; }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.6rem;
+      margin-top: 1rem;
+      align-items: center;
+    }
+    button {
+      border: none;
+      border-radius: 6px;
+      padding: 0.5rem 0.95rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e5e7eb; color: #1f2937; }
+    .btn-secondary:hover { background: #d1d5db; }
+    .btn-sm { padding: 0.42rem 0.7rem; font-size: 0.82rem; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: var(--danger-hover); }
+
+    .alert {
+      display: none;
+      margin-top: 0.85rem;
+      padding: 0.6rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .alert.error { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .alert.success { display: block; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+
+    .toolbar {
+      display: flex;
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .toolbar input { max-width: 280px; }
+    .toolbar select { max-width: 170px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th { background: #f8fafc; color: #475569; font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    tbody tr:hover { background: #f8fafc; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge.ACTIVE { background: var(--active-bg); color: var(--active-fg); }
+    .badge.PENDING { background: var(--pending-bg); color: var(--pending-fg); }
+    .badge.EXPIRED { background: var(--expired-bg); color: var(--expired-fg); }
+
+    .empty { text-align: center; color: var(--muted); padding: 1.5rem; }
+    footer { text-align: center; font-size: 0.8rem; color: var(--muted); padding-bottom: 1.5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <h1>Domain Management</h1>
+      <a href="/h2-console" target="_blank" rel="noopener">Open H2 Console</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats" aria-label="Domain status summary">
+      <div class="stat-card total">
+        <div class="stat-label">Total Domains</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card active">
+        <div class="stat-label">Active</div>
+        <div class="stat-value" id="statActive">0</div>
+      </div>
+      <div class="stat-card pending">
+        <div class="stat-label">Pending</div>
+        <div class="stat-value" id="statPending">0</div>
+      </div>
+      <div class="stat-card expired">
+        <div class="stat-label">Expired</div>
+        <div class="stat-value" id="statExpired">0</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span id="formTitle">Add New Domain</span>
+      </h2>
+      <form id="domainForm">
+        <input type="hidden" id="domainId" />
+        <div class="grid">
+          <div>
+            <label for="domainName">Domain Name *</label>
+            <input id="domainName" placeholder="example.com" required />
+          </div>
+          <div>
+            <label for="ownerName">Owner Name *</label>
+            <input id="ownerName" placeholder="Ahmad Ali" required />
+          </div>
+          <div>
+            <label for="ownerEmail">Owner Email *</label>
+            <input id="ownerEmail" type="email" placeholder="name@company.com" required />
+          </div>
+          <div>
+            <label for="status">Status *</label>
+            <select id="status" required>
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="PENDING">PENDING</option>
+              <option value="EXPIRED">EXPIRED</option>
+            </select>
+          </div>
+          <div>
+            <label for="expiryDate">Expiry Date *</label>
+            <input id="expiryDate" type="date" required />
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn-primary" id="submitBtn">Create Domain</button>
+          <button type="button" class="btn-secondary" id="cancelBtn" style="display:none;">Cancel Edit</button>
+        </div>
+        <div id="alertBox" class="alert"></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>Registered Domains</span>
+        <span id="countBadge" style="font-size:0.82rem;color:#6b7280;font-weight:400;">0 shown</span>
+      </h2>
+      <div class="toolbar">
+        <input id="searchInput" placeholder="Search by domain or owner..." />
+        <select id="statusFilter" aria-label="Filter by status">
+          <option value="">All Statuses</option>
+          <option value="ACTIVE">ACTIVE</option>
+          <option value="PENDING">PENDING</option>
+          <option value="EXPIRED">EXPIRED</option>
+        </select>
+        <button type="button" class="btn-secondary btn-sm" id="searchBtn">Filter</button>
+        <button type="button" class="btn-secondary btn-sm" id="resetBtn">Reset</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Domain</th>
+              <th>Owner</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Expiry</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td colspan="7" class="empty">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>Mini Spring Boot REST CRUD Demo &middot; Hairi Hakimi bin Hasmadi</footer>
+
+  <script>
+    const API = "/api/domains";
+    const form = document.getElementById("domainForm");
+    const domainIdInput = document.getElementById("domainId");
+    const domainNameInput = document.getElementById("domainName");
+    const ownerNameInput = document.getElementById("ownerName");
+    const ownerEmailInput = document.getElementById("ownerEmail");
+    const statusInput = document.getElementById("status");
+    const expiryDateInput = document.getElementById("expiryDate");
+    const formTitle = document.getElementById("formTitle");
+    const submitBtn = document.getElementById("submitBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+    const alertBox = document.getElementById("alertBox");
+    const tableBody = document.getElementById("tableBody");
+    const countBadge = document.getElementById("countBadge");
+    const searchInput = document.getElementById("searchInput");
+    const statusFilter = document.getElementById("statusFilter");
+    const statTotal = document.getElementById("statTotal");
+    const statActive = document.getElementById("statActive");
+    const statPending = document.getElementById("statPending");
+    const statExpired = document.getElementById("statExpired");
+
+    expiryDateInput.value = "2027-12-31";
+
+    function showAlert(msg, type) {
+      alertBox.textContent = msg;
+      alertBox.className = "alert " + type;
+    }
+
+    function clearAlert() {
+      alertBox.textContent = "";
+      alertBox.className = "alert";
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str ?? "";
+      return div.innerHTML;
+    }
+
+    async function refreshStats() {
+      const res = await fetch(API);
+      const all = await res.json();
+      statTotal.textContent = all.length;
+      statActive.textContent = all.filter(d => d.status === "ACTIVE").length;
+      statPending.textContent = all.filter(d => d.status === "PENDING").length;
+      statExpired.textContent = all.filter(d => d.status === "EXPIRED").length;
+    }
+
+    async function loadDomains() {
+      const params = new URLSearchParams();
+      const search = searchInput.value.trim();
+      const status = statusFilter.value;
+      if (search) params.set("search", search);
+      if (status) params.set("status", status);
+
+      const url = params.toString() ? `${API}?${params.toString()}` : API;
+      const res = await fetch(url);
+      const data = await res.json();
+      countBadge.textContent = `${data.length} shown`;
+      if (!data.length) {
+        tableBody.innerHTML = '<tr><td colspan="7" class="empty">No domains found.</td></tr>';
+        return;
+      }
+      tableBody.innerHTML = data.map(d => `
+        <tr>
+          <td>${d.id}</td>
+          <td><strong>${escapeHtml(d.domainName)}</strong></td>
+          <td>${escapeHtml(d.ownerName)}</td>
+          <td>${escapeHtml(d.ownerEmail)}</td>
+          <td><span class="badge ${d.status}">${escapeHtml(d.status)}</span></td>
+          <td>${escapeHtml(d.expiryDate)}</td>
+          <td>
+            <button type="button" class="btn-secondary btn-sm" onclick='startEdit(${JSON.stringify(d).replace(/'/g, "&#39;")})'>Edit</button>
+            <button type="button" class="btn-danger btn-sm" onclick="removeDomain(${d.id}, '${escapeHtml(d.domainName)}')">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadDomains(), refreshStats()]);
+    }
+
+    function startEdit(d) {
+      clearAlert();
+      domainIdInput.value = d.id;
+      domainNameInput.value = d.domainName;
+      ownerNameInput.value = d.ownerName;
+      ownerEmailInput.value = d.ownerEmail;
+      statusInput.value = d.status;
+      expiryDateInput.value = d.expiryDate;
+      formTitle.textContent = `Edit Domain #${d.id}`;
+      submitBtn.textContent = "Update Domain";
+      cancelBtn.style.display = "inline-block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetForm() {
+      domainIdInput.value = "";
+      form.reset();
+      expiryDateInput.value = "2027-12-31";
+      formTitle.textContent = "Add New Domain";
+      submitBtn.textContent = "Create Domain";
+      cancelBtn.style.display = "none";
+    }
+
+    async function removeDomain(id, name) {
+      if (!confirm(`Delete domain "${name}"?`)) return;
+      const res = await fetch(`${API}/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        showAlert(`Deleted "${name}".`, "success");
+        if (domainIdInput.value === String(id)) resetForm();
+        await refreshAll();
+      } else {
+        const err = await res.json().catch(() => ({ message: "Delete failed." }));
+        showAlert(err.message || "Delete failed.", "error");
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const id = domainIdInput.value;
+      const payload = {
+        domainName: domainNameInput.value.trim(),
+        ownerName: ownerNameInput.value.trim(),
+        ownerEmail: ownerEmailInput.value.trim(),
+        status: statusInput.value,
+        expiryDate: expiryDateInput.value
+      };
+
+      const res = await fetch(id ? `${API}/${id}` : API, {
+        method: id ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        showAlert(id ? `Updated domain #${id}.` : "Domain created successfully.", "success");
+        resetForm();
+        await refreshAll();
+      } else {
+        const err = await res.json().catch(() => ({ message: "Request failed." }));
+        const details = err.fieldErrors
+          ? " — " + Object.entries(err.fieldErrors).map(([k, v]) => `${k}: ${v}`).join("; ")
+          : "";
+        showAlert((err.message || "Request failed") + details, "error");
+      }
+    });
+
+    cancelBtn.addEventListener("click", () => {
+      resetForm();
+      clearAlert();
+    });
+    document.getElementById("searchBtn").addEventListener("click", loadDomains);
+    statusFilter.addEventListener("change", loadDomains);
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      searchInput.value = "";
+      statusFilter.value = "";
+      loadDomains();
+    });
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        loadDomains();
+      }
+    });
+
+    refreshAll();
+  </script>
+</body>
+</html>
